@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Attendance - Zodiac Services</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="https://unpkg.com/html5-qrcode"></script>
+</head>
+<body>
+<div class="container">
+  <header><h1>Zodiac Services Pvt Ltd</h1></header>
+  <main class="card">
+    <h2>Attendance</h2>
+
+    <div id="reader" style="width:300px; margin-bottom:15px;"></div>
+
+    <form id="attendanceForm">
+      <label>Employee Number</label>
+      <input type="text" id="emp_no" name="emp_no" required>
+
+      <label>Date</label>
+      <input type="date" id="attendance_date" name="attendance_date" required>
+
+      <label>In Time</label>
+      <input type="time" id="in_time" name="in_time" required>
+
+      <label>Out Time</label>
+      <input type="time" id="out_time" name="out_time">
+
+      <label>Total Hours</label>
+      <input type="number" step="any" id="total_hours" name="total_hours" readonly>
+
+      <div style="margin-top:10px;">
+        <button type="submit">Submit Attendance</button>
+        &nbsp;&nbsp;&nbsp;
+        <a href="admin.html">Back</a>
+        &nbsp;&nbsp;&nbsp;
+        <a href="LogoutServlet">Logout</a>
+      </div>
+    </form>
+  </main>
+</div>
+
+<script>
+  const form = document.getElementById("attendanceForm");
+
+  // QR Scanner
+  function onScanSuccess(decodedText, decodedResult) {
+    document.getElementById('emp_no').value = decodedText;
+    const now = new Date();
+    document.getElementById('attendance_date').value = now.toISOString().slice(0,10);
+    const currentTime = now.toTimeString().slice(0,5);
+    document.getElementById('in_time').value = currentTime;
+    document.getElementById('out_time').value = currentTime;
+
+    // ✅ Immediately set total_hours = 0.00 at scan
+    document.getElementById('total_hours').value = "0.00";
+  }
+
+  const html5QrcodeScanner = new Html5QrcodeScanner(
+    'reader',
+    { fps: 10, qrbox: 250 }
+  );
+  html5QrcodeScanner.render(onScanSuccess);
+
+  // Calculate total hours on out_time change
+  document.getElementById('out_time').addEventListener('change', function() {
+    const inT = document.getElementById('in_time').value;
+    const outT = this.value;
+    if (!inT || !outT) return;
+
+    const inDate = new Date('1970-01-01T' + inT + ':00');
+    const outDate = new Date('1970-01-01T' + outT + ':00');
+    let diff = (outDate - inDate)/3600000; // ms → hours
+    if (diff < 0) diff += 24; // handle overnight shift
+    document.getElementById('total_hours').value = diff.toFixed(2);
+  });
+
+  // Submit attendance via AJAX
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+
+    const payload = {
+      emp_no: document.getElementById('emp_no').value,
+      attendance_date: document.getElementById('attendance_date').value,
+      in_time: document.getElementById('in_time').value,
+      out_time: document.getElementById('out_time').value,
+      total_hours: parseFloat(document.getElementById('total_hours').value || 0)
+    };
+
+    let url = "/EmployeeSystem/api/attendance";
+
+    try {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+
+      const text = await res.text();
+      let data;
+      try {
+        data = JSON.parse(text);
+      } catch {
+        throw new Error("Server returned non-JSON: " + text);
+      }
+
+      alert(data.message || data.error || "Done");
+
+      form.reset();
+      document.getElementById('total_hours').value = "";
+    } catch (err) {
+      alert("Error submitting attendance: " + err.message);
+    }
+  });
+</script>
+
+</body>
+</html>

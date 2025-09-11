@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Employee Details - Zodiac Services</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="container">
+    <header><h1>Zodiac Services Pvt Ltd</h1></header>
+    <main class="card">
+      <h2>Employee Details</h2>
+      <form id="detailsForm" method="post" action="EmployeeServlet">
+        <label>Employee Number</label>
+        <input type="text" name="emp_no" required>
+        <label>First name</label>
+        <input type="text" name="first_name" required>
+        <label>Last name</label>
+        <input type="text" name="last_name">
+        <label>Gender</label>
+        <select name="gender"><option>Male</option><option>Female</option><option>Other</option></select>
+        <label>Permanent Address</label>
+        <textarea name="permanent_address"></textarea>
+        <label>Temporary Address</label>
+        <textarea name="temporary_address"></textarea>
+        <label>Aadhar Number</label>
+        <input type="text" name="aadhar_number">
+        <label>Skillset (comma separated)</label>
+        <input type="text" name="skillset">
+        <label>Designation / Role</label>
+        <input type="text" name="designation">
+        <label>Salary per hour (USD)</label>
+        <input type="number" step="any" name="salary_per_hour">
+        <label>Employment Type</label>
+        <select name="employment_type"><option>regular</option><option>contract</option></select>
+        <label>Comments</label>
+        <textarea name="comments"></textarea>
+        <br/>
+        <a href="index.html">Back</a>
+        <div class="actions">
+          <button type="submit">Save</button>
+        </div>
+      </form>
+    </main>
+  </div>
+  <script src="js/app.js"></script>
+</body>
+</html>

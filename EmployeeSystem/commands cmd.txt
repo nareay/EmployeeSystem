@@ -1,0 +1,15 @@
+C:\apache-tomcat-9.0.82
+
+C:\EmployeeInfoSystem>netstat -ano | findstr :9090 [port check]
+C:\EmployeeInfoSystem>C:\apache-tomcat-9.x\conf\server.xml [change port as required]
+C:\EmployeeInfoSystem>localhost_access_log.2025-09-06.txt [check log]
+C:\EmployeeInfoSystem>manager.2025.09.06.log [logs]
+C:\EmployeeInfoSystem>catalina.2025.09.06.log
+C:\EmployeeInfoSystem>cd C:\apache-tomcat-9.x\logs
+C:\EmployeeInfoSystem>C:\apache-tomcat-9.x\logs
+
+C:\EmployeeInfoSystem>mvn clean install [creating war file]
+C:\EmployeeInfoSystem>mvn clean package
+C:\apache-tomcat-9.x\bin\startup.bat
+C:\EmployeeInfoSystem>C:\apache-tomcat-9.x\bin\shutdown.bat
+
