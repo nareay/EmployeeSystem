@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Zodiac Services - Login</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .error { color: red; margin-top: 10px; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header><h1>Zodiac Services Pvt Ltd</h1></header>
+  <main class="card login-card">
+    <h2>Login</h2>
+    <form id="loginForm" action="login" method="post">
+      <label>Email</label>
+      <input type="email" name="email" required>
+      <label>Password</label>
+      <input type="password" name="password" required>
+      <div class="actions">
+        <button type="submit">Login</button>
+      </div>
+
+    </form>
+    <div id="errorMsg" class="error"></div>
+  </main>
+
+</div>
+<!-- Optional error display if redirected with ?error= -->
+<script>
+  const urlParams = new URLSearchParams(window.location.search);
+  const error = urlParams.get('error');
+  if(error){
+    alert(decodeURIComponent(error));
+  }
+</script>
+
+</body>
+</html>

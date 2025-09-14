@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>GPS Attendance</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .error { color: red; margin-top: 10px; }
+    .success { color: green; margin-top: 10px; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header><h2>Zodiac Services Attendance (GPS)</h2></header>
+  <main class="card gps-card">
+    <form id="gpsAttendanceForm">
+    <label>Employee Number:</label>
+    <input type="text" id="emp_no" required><br><br>
+
+    <label>Date:</label>
+    <input type="date" id="attendance_date" required><br><br>
+
+    <label>In Time:</label>
+    <input type="time" id="in_time" required><br><br>
+
+    <label>Out Time:</label>
+    <input type="time" id="out_time"><br><br>
+
+    <button type="submit">Submit Attendance with GPS</button>
+  </form>
+  </main>
+</div>
+  <script>
+    const OFFICE_LAT = 12.88947;   // Example: Chennai
+    const OFFICE_LON = 80.06343;
+    const RADIUS_METERS = 100;
+
+    document.getElementById("gpsAttendanceForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+
+      navigator.geolocation.getCurrentPosition(async pos => {
+        const payload = {
+          emp_no: document.getElementById("emp_no").value,
+          attendance_date: document.getElementById("attendance_date").value,
+          in_time: document.getElementById("in_time").value,
+          out_time: document.getElementById("out_time").value,
+          latitude: pos.coords.latitude,
+          longitude: pos.coords.longitude
+        };
+
+        try {
+          const res = await fetch("/EmployeeSystem/api/attendance-location", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+
+          const data = await res.json();
+          alert(data.message || data.error);
+        } catch (err) {
+          alert("Error: " + err.message);
+        }
+      }, err => {
+        alert("GPS Error: " + err.message);
+      });
+    });
+  </script>
+
+</body>
+</html>
