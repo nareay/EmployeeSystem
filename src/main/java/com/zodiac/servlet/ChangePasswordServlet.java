@@ -1,7 +1,9 @@
 package com.zodiac.servlet;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.Map;
 import com.zodiac.util.DBConfig;
-
+import javax.servlet.http.HttpSession;
 import javax.servlet.ServletException;
 import javax.servlet.http.*;
 import java.io.IOException;
@@ -29,21 +31,45 @@ public class ChangePasswordServlet extends HttpServlet {
         // Response type is JSON
         resp.setContentType("application/json;charset=UTF-8");
 
-        // --- 1. Check if user is logged in ---
-        HttpSession session = req.getSession(false); // false = don’t create new session
-        if (session == null || session.getAttribute("emp_no") == null) {
-            resp.setStatus(HttpServletResponse.SC_UNAUTHORIZED); // 401
-            resp.getWriter().write(toJson("error", "Please login first"));
+
+        // --- 🔑 API key check ---
+        String apiKey = req.getHeader("X-API-KEY");
+        if (apiKey == null || !apiKey.equals("APIKEY123456789")) {
+            resp.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+            resp.getWriter().write(toJson("error", "Invalid API key"));
             return;
         }
 
-        // Get logged-in employee ID from session
-        String empNo = session.getAttribute("emp_no").toString();
 
-        // --- 2. Read request parameters from form ---
-        String oldPassword = req.getParameter("oldPassword");
-        String newPassword = req.getParameter("newPassword");
-        String confirmPassword = req.getParameter("confirmPassword");
+               // Get logged-in employee ID from session
+        //String empNo = session.getAttribute("emp_no").toString();
+
+
+        // --- 2. Read request parameters from form ---below 3 lines replaced by next 5 line for JSON format
+        //String oldPassword = req.getParameter("oldPassword");
+        //String newPassword = req.getParameter("newPassword");
+        //String confirmPassword = req.getParameter("confirmPassword");
+
+
+        ObjectMapper mapper = new ObjectMapper();
+        Map<String,String> payload = mapper.readValue(req.getReader(), Map.class);
+        String empNo = payload.get("emp_no");
+        String oldPassword = payload.get("oldPassword");
+        String newPassword = payload.get("newPassword");
+        String confirmPassword = payload.get("confirmPassword");
+
+
+        // If emp_no not in JSON, fallback to session ---
+        if (empNo == null || empNo.isEmpty()) {
+            HttpSession session = req.getSession(false);
+            if (session == null || session.getAttribute("emp_no") == null) {
+                resp.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                resp.getWriter().write(toJson("error", "Please login first"));
+                return;
+            }
+            empNo = session.getAttribute("emp_no").toString();
+        }
+
 
         // Validate parameters
         if (oldPassword == null || newPassword == null || confirmPassword == null) {

@@ -10,15 +10,27 @@
         <welcome-file>index.html</welcome-file>
     </welcome-file-list>
 
-    <!-- Login Servlet -->
+    <!-- Login Servlet ... Change to LoginServletAPI with API key for normal login-->
+    <!--
+   <servlet>
+       <servlet-name>LoginServlet</servlet-name>
+       <servlet-class>com.zodiac.servlet.LoginServlet</servlet-class>
+   </servlet>
+   <servlet-mapping>
+       <servlet-name>LoginServlet</servlet-name>
+       <url-pattern>/login</url-pattern>
+   </servlet-mapping>
+   -->
+    <!-- Login Servlet ... Change to LoginServletAPI without API key for normal login-->
     <servlet>
-        <servlet-name>LoginServlet</servlet-name>
-        <servlet-class>com.zodiac.servlet.LoginServlet</servlet-class>
+        <servlet-name>LoginServletAPI</servlet-name>
+        <servlet-class>com.zodiac.servlet.LoginServletAPI</servlet-class>
     </servlet>
     <servlet-mapping>
-        <servlet-name>LoginServlet</servlet-name>
+        <servlet-name>LoginServletAPI</servlet-name>
         <url-pattern>/login</url-pattern>
     </servlet-mapping>
+
 
     <!-- Logout Servlet -->
     <servlet>
@@ -52,16 +64,16 @@
     </servlet-mapping>
 
     <!-- Edit Attendance Servlet (CRUD API) -->
-    <!--
+
     <servlet>
         <servlet-name>EditAttendanceServlet</servlet-name>
         <servlet-class>com.zodiac.servlet.EditAttendanceServlet</servlet-class>
     </servlet>
     <servlet-mapping>
         <servlet-name>EditAttendanceServlet</servlet-name>
-        <url-pattern>/api/editAttendance</url-pattern>
+        <url-pattern>/api/edit-attendance/*</url-pattern>
     </servlet-mapping>
-    -->
+
     <!-- Generate QR Servlet -->
     <servlet>
         <servlet-name>GenerateQR</servlet-name>

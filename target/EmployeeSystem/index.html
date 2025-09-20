@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Zodiac Services - Login</title>
+  <title>AI Infotech - Login</title>
   <link rel="stylesheet" href="css/style.css">
   <style>
     .error { color: red; margin-top: 10px; }
@@ -11,7 +11,7 @@
 </head>
 <body>
 <div class="container">
-  <header><h1>Zodiac Services Pvt Ltd</h1></header>
+  <header><h1>AI Infotech Pvt Ltd</h1></header>
   <main class="card login-card">
     <h2>Login</h2>
     <form id="loginForm" action="login" method="post">
@@ -28,14 +28,41 @@
   </main>
 
 </div>
-<!-- Optional error display if redirected with ?error= -->
-<script>
-  const urlParams = new URLSearchParams(window.location.search);
-  const error = urlParams.get('error');
-  if(error){
-    alert(decodeURIComponent(error));
-  }
-</script>
 
+
+<script>
+  //Code below commented is to get JSON response after logging in
+document.getElementById("loginForm").addEventListener("submit", async function(e) {
+    e.preventDefault(); // stop normal form submit
+
+    const email = document.querySelector("[name=email]").value;
+    const password = document.querySelector("[name=password]").value;
+
+    try {
+        const response = await fetch("login", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/x-www-form-urlencoded",
+                "X-API-KEY": "APIKEY123456789"
+            },
+            body: `email=${encodeURIComponent(email)}&password=${encodeURIComponent(password)}`
+        });
+
+        const data = await response.json();
+        console.log("Login response:", data);
+
+        if (data.status === "success") {
+            // redirect based on role
+            if (data.role === "admin") window.location.href = "admin.html";
+            else window.location.href = "details.jsp";
+        } else {
+            document.getElementById("errorMsg").innerText = data.error || "Login failed";
+        }
+    } catch (err) {
+        console.error(err);
+        document.getElementById("errorMsg").innerText = "Server error during login";
+    }
+});
+</script>
 </body>
 </html>

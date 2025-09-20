@@ -58,11 +58,8 @@
         <label>Salary per Hour</label>
         <input type="number" step="0.01" id="salary_per_hour" name="salary_per_hour">
 
-        <label>Employment Type</label>
-        <select id="employment_type" name="employment_type">
-          <option>regular</option>
-          <option>contract</option>
-        </select>
+        <label>Phone Number</label>
+        <input type="text" id="emp_phone" name="emp_phone">
 
         <label>Comments</label>
         <textarea id="comments" name="comments"></textarea>
@@ -76,6 +73,9 @@
     </main>
   </div>
 
+<!-- ✅ Common auth wrapper -->
+<script src="js/auth.js"></script>
+
 <script>
   const empId = document.getElementById("emp_no").value;
   const form = document.getElementById("detailsForm");
@@ -84,18 +84,13 @@
   const baseUrl = "<%= request.getContextPath() %>/api/employees";
   console.log("API Base URL:", baseUrl);
 
+  // ✅ Load employee details using apiFetch
   async function loadEmployee() {
     try {
-      const url = `${baseUrl}/${encodeURIComponent(empId)}`;
-      console.log("Fetching:", url);
+      const emp = await apiFetch(`${baseUrl}/${encodeURIComponent(empId)}`);
+      console.log("Employee loaded:", emp);
 
-      const res = await fetch(url);
-      const text = await res.text();
-      console.log("Raw response:", text);
-
-      if (!res.ok) throw new Error("Failed to fetch employee");
-
-      const emp = JSON.parse(text);
+      // Fill form fields
       for (let key in emp) {
         if (document.getElementById(key)) {
           document.getElementById(key).value = emp[key] || "";
@@ -106,6 +101,7 @@
     }
   }
 
+  // ✅ Save employee using apiFetch
   form.addEventListener("submit", async e => {
     e.preventDefault();
     const payload = {};
@@ -114,27 +110,22 @@
     });
 
     try {
-      const url = `${baseUrl}/${encodeURIComponent(empId)}`;
-      console.log("Saving to:", url, payload);
-
-      const res = await fetch(url, {
+      const data = await apiFetch(`${baseUrl}/${encodeURIComponent(empId)}`, {
         method: "PUT",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json" }, // auth.js adds X-API-KEY
         body: JSON.stringify(payload)
       });
 
-      const text = await res.text();
-      console.log("Raw PUT response:", text);
-
-      const data = JSON.parse(text);
-      alert(data.message || data.error);
+      alert(data.message || data.error || "Employee updated");
     } catch (e) {
       alert("Error saving employee: " + e.message);
     }
   });
 
+  // Initial load
   loadEmployee();
 </script>
+
 
 </body>
 </html>

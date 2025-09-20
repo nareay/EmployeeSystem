@@ -14,6 +14,7 @@ public class AuthFilter implements Filter {
 
         HttpServletRequest req = (HttpServletRequest) request;
         HttpServletResponse resp = (HttpServletResponse) response;
+
         HttpSession session = req.getSession(false);
 
         if (session == null || session.getAttribute("role") == null) {
@@ -23,3 +24,5 @@ public class AuthFilter implements Filter {
         }
     }
 }
+
+

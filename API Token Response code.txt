@@ -1,0 +1,41 @@
+/*
+//Code below commented is to get JSON response after logging in
+document.getElementById("loginForm").addEventListener("submit", async function(e) {
+  e.preventDefault(); // stop normal form submit
+
+  // grab form values
+  const email = document.querySelector("input[name='email']").value;
+  const password = document.querySelector("input[name='password']").value;
+
+  try {
+    // send POST with API key header
+    const response = await fetch("login", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+        "X-API-KEY": "APIKEY123456789"  // 🔑 same as in your servlet
+      },
+      body: `email=${encodeURIComponent(email)}&password=${encodeURIComponent(password)}`
+    });
+
+    // check what servlet returns
+    if (response.redirected) {
+      // if servlet sent a redirect, follow it
+      window.location.href = response.url;
+    } else {
+      const text = await response.text();
+      if (text.includes("Invalid credentials")) {
+        alert("Invalid credentials!");
+      } else {
+        // in case servlet returns raw HTML (like admin.html or details.jsp)
+        document.open();
+        document.write(text);
+        document.close();
+      }
+    }
+
+  } catch (err) {
+    alert("Error: " + err);
+  }
+});
+*/

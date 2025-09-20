@@ -4,22 +4,36 @@ import com.zodiac.util.DBConfig;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import javax.servlet.ServletException;
-import javax.servlet.annotation.WebServlet;
 import javax.servlet.http.*;
 import java.io.*;
 import java.sql.*;
 import java.util.*;
 
-import static java.lang.Double.parseDouble;
-
-//@WebServlet("/api/employees/*")
 public class EmployeeServlet extends HttpServlet {
 
     private final ObjectMapper mapper = new ObjectMapper();
 
+    // 🔑 Define your API key (same as auth.js)
+    private static final String API_KEY = "APIKEY123456789";
+
+    // 🔐 Common check before each request
+    private boolean isAuthorized(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        String key = req.getHeader("X-API-KEY");
+        if (key == null || !API_KEY.equals(key)) {
+            resp.setStatus(HttpServletResponse.SC_FORBIDDEN);
+            mapper.writeValue(resp.getOutputStream(), Map.of("error", "Forbidden: Invalid API key"));
+            return false;
+        }
+        return true;
+    }
+
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         resp.setContentType("application/json");
+
+        // ✅ Block if API key invalid
+        if (!isAuthorized(req, resp)) return;
+
         String path = req.getPathInfo(); // /{id} or null
         try (Connection con = DBConfig.getConnection()) {
             if (path == null || path.equals("/")) {
@@ -56,12 +70,15 @@ public class EmployeeServlet extends HttpServlet {
 
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        // Create new employee
         resp.setContentType("application/json");
+
+        // ✅ Block if API key invalid
+        if (!isAuthorized(req, resp)) return;
+
         try {
-            Map<String,Object> payload = mapper.readValue(req.getReader(), Map.class);
+            Map<String, Object> payload = mapper.readValue(req.getReader(), Map.class);
             try (Connection con = DBConfig.getConnection()) {
-                String sql = "INSERT INTO employee_details(first_name,last_name,gender,permanent_address,temporary_address,aadhar_no,skillset,designation,salary_per_hour,employment_type,comments) VALUES (?,?,?,?,?,?,?,?,?,?,?)";
+                String sql = "INSERT INTO employee_details(first_name,last_name,gender,permanent_address,temporary_address,aadhar_no,skillset,designation,salary_per_hour,emp_phone,comments) VALUES (?,?,?,?,?,?,?,?,?,?,?)";
                 try (PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
                     ps.setString(1, (String) payload.get("first_name"));
                     ps.setString(2, (String) payload.get("last_name"));
@@ -71,8 +88,8 @@ public class EmployeeServlet extends HttpServlet {
                     ps.setString(6, (String) payload.get("aadhar_no"));
                     ps.setString(7, (String) payload.get("skillset"));
                     ps.setString(8, (String) payload.get("designation"));
-                    ps.setDouble(9, (parseDouble(payload.getOrDefault("salary_per_hour", 0).toString())));
-                    ps.setString(10, (String) payload.get("employment_type"));
+                    ps.setDouble(9, parseDouble(payload.get("salary_per_hour")));
+                    ps.setString(10, (String) payload.get("emp_phone"));
                     ps.setString(11, (String) payload.get("comments"));
                     ps.executeUpdate();
 
@@ -89,8 +106,11 @@ public class EmployeeServlet extends HttpServlet {
 
     @Override
     protected void doPut(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        // Update existing employee
         resp.setContentType("application/json");
+
+        // ✅ Block if API key invalid
+        if (!isAuthorized(req, resp)) return;
+
         String path = req.getPathInfo(); // /{id}
         if (path == null || path.equals("/")) {
             resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
@@ -100,9 +120,9 @@ public class EmployeeServlet extends HttpServlet {
 
         int empId = Integer.parseInt(path.substring(1));
         try {
-            Map<String,Object> payload = mapper.readValue(req.getReader(), Map.class);
+            Map<String, Object> payload = mapper.readValue(req.getReader(), Map.class);
             try (Connection con = DBConfig.getConnection()) {
-                String sql = "UPDATE employee_details SET first_name=?,last_name=?,gender=?,permanent_address=?,temporary_address=?,aadhar_no=?,skillset=?,designation=?,salary_per_hour=?,employment_type=?,comments=? WHERE emp_no=?";
+                String sql = "UPDATE employee_details SET first_name=?,last_name=?,gender=?,permanent_address=?,temporary_address=?,aadhar_no=?,skillset=?,designation=?,salary_per_hour=?,emp_phone=?,comments=? WHERE emp_no=?";
                 try (PreparedStatement ps = con.prepareStatement(sql)) {
                     ps.setString(1, (String) payload.get("first_name"));
                     ps.setString(2, (String) payload.get("last_name"));
@@ -112,8 +132,8 @@ public class EmployeeServlet extends HttpServlet {
                     ps.setString(6, (String) payload.get("aadhar_no"));
                     ps.setString(7, (String) payload.get("skillset"));
                     ps.setString(8, (String) payload.get("designation"));
-                    ps.setDouble(9, (parseDouble(payload.getOrDefault("salary_per_hour", 0).toString())));
-                    ps.setString(10, (String) payload.get("employment_type"));
+                    ps.setDouble(9, parseDouble(payload.get("salary_per_hour")));
+                    ps.setString(10, (String) payload.get("emp_phone"));
                     ps.setString(11, (String) payload.get("comments"));
                     ps.setInt(12, empId);
 
@@ -145,19 +165,18 @@ public class EmployeeServlet extends HttpServlet {
         emp.put("skillset", rs.getString("skillset"));
         emp.put("designation", rs.getString("designation"));
         emp.put("salary_per_hour", rs.getDouble("salary_per_hour"));
-        emp.put("employment_type", rs.getString("employment_type"));
+        emp.put("emp_phone", rs.getString("emp_phone"));
         emp.put("comments", rs.getString("comments"));
         return emp;
     }
 
-    // ---------------------- Add this helper method inside your servlet ----------------------
     private double parseDouble(Object value) {
-        if(value == null) return 0;
-        if(value instanceof Number) return ((Number)value).doubleValue();
+        if (value == null) return 0;
+        if (value instanceof Number) return ((Number) value).doubleValue();
         try {
             return Double.parseDouble(value.toString());
         } catch (NumberFormatException e) {
-            return 0; // fallback if invalid number
+            return 0;
         }
     }
 }

@@ -1,5 +1,6 @@
 com\zodiac\servlet\ChangePasswordServlet.class
 com\zodiac\util\DBConfig.class
+com\zodiac\filter\AuthFilterAPI.class
 com\zodiac\servlet\GenerateQR.class
 com\zodiac\servlet\EditAttendanceServlet.class
 com\zodiac\servlet\AttendanceServlet1.class
@@ -12,3 +13,4 @@ com\zodiac\servlet\EmployeeServlet.class
 com\zodiac\util\DBUtilMySQL.class
 com\zodiac\filter\AuthFilter.class
 com\zodiac\servlet\AttendanceLocationServlet$AttendanceRequest.class
+com\zodiac\servlet\LoginServletAPI.class

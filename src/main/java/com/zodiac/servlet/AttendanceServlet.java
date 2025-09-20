@@ -42,6 +42,15 @@ public class AttendanceServlet extends HttpServlet {
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         resp.setContentType("application/json;charset=UTF-8");
 
+        // --- 🔑 API key check (added) ---
+        String apiKey = req.getHeader("X-API-KEY");
+        if (apiKey == null || !apiKey.equals("APIKEY123456789")) {
+            resp.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+            resp.getWriter().write("{\"error\":\"Invalid API key\"}");
+            return;
+        }
+        // --- end API key check ---
+
         String pathInfo = req.getPathInfo(); // /{emp_no}/{date} or null
         try (Connection con = DBConfig.getConnection()) {
             if (pathInfo == null || pathInfo.equals("/")) {
@@ -97,6 +106,16 @@ public class AttendanceServlet extends HttpServlet {
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         resp.setContentType("application/json;charset=UTF-8");
+
+        // --- 🔑 API key check (added) ---
+        String apiKey = req.getHeader("X-API-KEY");
+        if (apiKey == null || !apiKey.equals("APIKEY123456789")) {
+            resp.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+            resp.getWriter().write("{\"error\":\"Invalid API key\"}");
+            return;
+        }
+        // --- end API key check ---
+
         Map<String, Object> responseJson = new HashMap<>();
 
         try (Connection conn = DBConfig.getConnection()) {
@@ -309,6 +328,16 @@ public class AttendanceServlet extends HttpServlet {
     @Override
     protected void doPut(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         resp.setContentType("application/json;charset=UTF-8");
+
+        // --- 🔑 API key check (added) ---
+        String apiKey = req.getHeader("X-API-KEY");
+        if (apiKey == null || !apiKey.equals("APIKEY123456789")) {
+            resp.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+            resp.getWriter().write("{\"error\":\"Invalid API key\"}");
+            return;
+        }
+        // --- end API key check ---
+
         try (Connection con = DBConfig.getConnection()) {
             String pathInfo = req.getPathInfo(); // /{emp_no}/{date}
             if (pathInfo == null || pathInfo.split("/").length != 3) {
@@ -359,6 +388,15 @@ public class AttendanceServlet extends HttpServlet {
     @Override
     protected void doDelete(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         resp.setContentType("application/json;charset=UTF-8");
+
+        // --- 🔑 API key check (added) ---
+        String apiKey = req.getHeader("X-API-KEY");
+        if (apiKey == null || !apiKey.equals("APIKEY123456789")) {
+            resp.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+            resp.getWriter().write("{\"error\":\"Invalid API key\"}");
+            return;
+        }
+        // --- end API key check ---
 
         try (Connection con = DBConfig.getConnection()) {
             String pathInfo = req.getPathInfo();
