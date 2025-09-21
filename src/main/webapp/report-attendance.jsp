@@ -21,7 +21,12 @@
     <header>
         <h1>Monthly Attendance Report</h1>
     </header>
-
+      <div style="text-align:right; margin-bottom:10px;">
+        <a href="attendance-location.html">GPS-Attendance</a> &nbsp;&nbsp;
+        <a href="attendance.html">Attendance</a> &nbsp;&nbsp;
+        <a href="edit-attendance.html">Edit-Attendance</a> &nbsp;&nbsp;
+        <a href="#" id="logoutLink">Logout</a>
+      </div>
     <main class="card">
         <!-- Filters -->
         <form id="filterForm">
@@ -86,6 +91,9 @@ const tableBody = document.querySelector("#reportTable tbody");
 const totalHoursCell = document.getElementById("totalHours");
 const totalSalaryCell = document.getElementById("totalSalary");
 const empNameDiv = document.getElementById("empNameDiv");
+
+  // Logout link — server-side session logout endpoint
+  document.getElementById("logoutLink").href = window.location.origin + "/EmployeeSystem/api/logout";
 
 async function loadReport() {
     const empNo = document.getElementById("empNoInput").value.trim();
