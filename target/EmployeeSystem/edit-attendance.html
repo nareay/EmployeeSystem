@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Edit Attendance - Zodiac Services</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    table { width:100%; border-collapse: collapse; margin-top: 15px; }
+    th, td { border:1px solid #ccc; padding:8px; text-align:center; }
+    th { background:#eee; }
+    input[type="time"] { width:100px; }
+    input[type="number"] { width:70px; }
+    .btn { padding:4px 8px; cursor:pointer; margin-right:4px; }
+    .btn-update { background:#5cb85c; color:#fff; border:none; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header><h1>Zodiac Services Pvt Ltd - Admin</h1></header>
+  <div style="text-align:right; margin-bottom:10px;">
+    <a href="admin.html">Back</a> &nbsp;&nbsp;
+    <a href="attendance.html">Attendance</a> &nbsp;&nbsp;
+    <a href="#" id="logoutLink">Logout</a>
+  </div>
+  <main class="card">
+    <h2>Edit Attendance (Day-wise)</h2>
+    <label>Select Date:</label>
+    <input type="date" id="dateSelect">
+    <button id="btnLoad">Load Records</button>
+
+    <table id="attendanceTable">
+      <thead>
+        <tr>
+          <th>Emp No</th><th>Name</th><th>In Time</th><th>Out Time</th><th>Total Hours</th><th>Actions</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </main>
+</div>
+
+<script>
+  const tableBody = document.querySelector("#attendanceTable tbody");
+  const dateSelect = document.getElementById("dateSelect");
+  document.getElementById("logoutLink").href = window.location.origin + "/EmployeeSystem/api/logout";
+
+  // Load attendance for selected date
+  async function loadAttendance() {
+    const selDate = dateSelect.value;
+    if(!selDate) { alert("Pick a date"); return; }
+    const res = await fetch(`/EmployeeSystem/api/attendance?date=${selDate}`);
+    //const res = await fetch(`api/attendance?date=${selDate}`);
+    const data = await res.json();
+
+    tableBody.innerHTML = "";
+    data.forEach((rec, idx) => {
+      const row = document.createElement("tr");
+      row.innerHTML = `
+      <td>${rec.emp_no}</td>
+      <td>${rec.first_name || ""} ${rec.last_name || ""}</td>
+      <td><input type="time" value="${rec.in_time && rec.in_time !== "00:00:00" ? rec.in_time.substring(0,5) : ""}" data-idx="${idx}" class="in_time"></td>
+      <td><input type="time" value="${rec.out_time && rec.out_time !== "00:00:00" ? rec.out_time.substring(0,5) : ""}" data-idx="${idx}" class="out_time"></td>
+      <td><input type="number" readonly step="0.01" value="${rec.total_hours || 0}" data-idx="${idx}" class="total_hours"></td>
+      <td><button class="btn btn-update" data-idx="${idx}">Update</button></td>
+    `;
+
+      tableBody.appendChild(row);
+    });
+
+    // recalc hours
+    tableBody.querySelectorAll(".in_time,.out_time").forEach(inp=>{
+      inp.addEventListener("change", e=>{
+        const idx=e.target.dataset.idx;
+        const inVal=document.querySelector(`.in_time[data-idx="${idx}"]`).value;
+        const outVal=document.querySelector(`.out_time[data-idx="${idx}"]`).value;
+        if(inVal && outVal){
+          const inT=new Date(`1970-01-01T${inVal}:00`);
+          const outT=new Date(`1970-01-01T${outVal}:00`);
+          let diff=(outT-inT)/3600000;
+          if(diff<0) diff+=24;
+          document.querySelector(`.total_hours[data-idx="${idx}"]`).value=diff.toFixed(2);
+        }
+      });
+    });
+
+    // -------------------------------
+    // 🔹 FUTURE ENABLE: Update button handler
+    // comment this block when ready to connect to doPut()
+
+    // update buttons - separately works without doPUT in the java page.
+
+    tableBody.querySelectorAll(".btn-update").forEach(btn=>{
+
+      // event listener button
+        btn.addEventListener("click", async e=>{
+        const idx=e.target.dataset.idx;
+        const rec=data[idx];
+        const inVal=document.querySelector(`.in_time[data-idx="${idx}"]`).value;
+        const outVal=document.querySelector(`.out_time[data-idx="${idx}"]`).value;
+        const totalVal=document.querySelector(`.total_hours[data-idx="${idx}"]`).value;
+
+        //const payload={ in_time:inVal, out_time:outVal, total_hours:parseFloat(totalVal) };
+        const payload = {
+          emp_no: rec.emp_no,
+          attendance_date: rec.attendance_date, // already in yyyy-MM-dd
+          in_time: inVal,
+          out_time: outVal,
+          total_hours: parseFloat(totalVal)
+        };
+        /*
+        const res=await fetch(`/EmployeeSystem/api/attendance/${rec.emp_no}/${rec.attendance_date}`,{
+          method:"PUT",
+          headers:{"Content-Type":"application/json"},
+          body:JSON.stringify(payload)
+        }); */
+        const res = await fetch(`/EmployeeSystem/api/attendance`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+
+        const result=await res.json();
+        alert(result.message||result.error||"Updated");
+      });
+    });
+    //Even listener is over
+
+    // -------------------------------
+  }
+
+  document.getElementById("btnLoad").addEventListener("click", loadAttendance);
+</script>
+</body>
+</html>
