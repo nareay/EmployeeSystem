@@ -3,13 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Attendance - Zodiac Services</title>
+  <title>Attendance - AI Infotech</title>
   <link rel="stylesheet" href="css/style.css">
   <script src="https://unpkg.com/html5-qrcode"></script>
 </head>
 <body>
 <div class="container">
-  <header><h1>Zodiac Services Pvt Ltd</h1></header>
+  <header><h1>AI Infotech Pvt Ltd</h1></header>
+  <div style="text-align:right; margin-bottom:10px;">
+    <a href="admin.html">Back</a> &nbsp;&nbsp;
+    <a href="#" id="logoutLink">Logout</a>
+  </div>
   <main class="card">
     <h2>Attendance</h2>
     <div id="reader" style="width:300px;margin-bottom:15px;"></div>
@@ -26,8 +30,6 @@
       <input type="number" step="any" id="total_hours" name="total_hours" readonly>
       <div style="margin-top:10px;">
         <button type="submit">Submit Attendance</button>
-        &nbsp;<a href="admin.html">Back</a>
-        &nbsp;<a href="LogoutServlet">Logout</a>
       </div>
     </form>
   </main>
@@ -35,6 +37,7 @@
 
 <script>
   const form = document.getElementById("attendanceForm");
+  document.getElementById("logoutLink").href = window.location.origin + "/EmployeeSystem/api/logout";
 
   // QR Scanner
   function onScanSuccess(decodedText) {
@@ -58,27 +61,44 @@
       document.getElementById('total_hours').value = diff.toFixed(2);
   });
 
-  // Submit via AJAX
+  // Submit via AJAX with API Key
   form.addEventListener('submit', async e => {
       e.preventDefault();
+
+      // Build payload from form fields
       const payload = {
           emp_no: parseInt(document.getElementById('emp_no').value),
           attendance_date: document.getElementById('attendance_date').value,
           in_time: document.getElementById('in_time').value,
           out_time: document.getElementById('out_time').value
       };
+
+      // Send request with static API Key
       const res = await fetch("/EmployeeSystem/api/attendance/", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+              "Content-Type": "application/json",
+              "X-API-Key": "APIKEY123456789"   // ✅ Added API Key here
+          },
           body: JSON.stringify(payload)
       });
+
+      // Handle response
       const text = await res.text();
       let data;
-      try { data = JSON.parse(text); } catch { alert("Server error"); return; }
+      try {
+          data = JSON.parse(text);
+      } catch {
+          alert("Server error");
+          return;
+      }
       alert(data.message || data.error || "Done");
+
+      // Reset form after submission
       form.reset();
       document.getElementById('total_hours').value = "";
   });
 </script>
+
 </body>
 </html>

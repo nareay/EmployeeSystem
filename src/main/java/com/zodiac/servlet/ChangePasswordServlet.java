@@ -1,24 +1,27 @@
 package com.zodiac.servlet;
 
 import com.zodiac.util.DBConfig;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 import javax.servlet.ServletException;
-import javax.servlet.http.*;
-import java.io.IOException;
-import java.sql.*;
+import javax.servlet.http.HttpServlet;
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
+import javax.servlet.http.HttpSession;
 
-/**
- * ChangePasswordServlet
- *
- * This servlet allows a logged-in user to update their password.
- * It checks the old password, validates the new one, and updates it in the DB.
- * Returns a JSON response instead of plain text.
- */
+import java.io.IOException;
+import java.io.PrintWriter;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.util.Map;
+
 public class ChangePasswordServlet extends HttpServlet {
 
+    private static final String API_KEY = "APIKEY123456789";
+
     /**
-     * Utility method to build a simple JSON response manually.
-     * (No external libraries like Gson required.)
+     * Utility method to build a simple JSON response manually
      */
     private String toJson(String status, String message) {
         return "{ \"status\": \"" + status + "\", \"message\": \"" + message + "\" }";
@@ -26,74 +29,85 @@ public class ChangePasswordServlet extends HttpServlet {
 
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        // Response type is JSON
         resp.setContentType("application/json;charset=UTF-8");
 
-        // --- 1. Check if user is logged in ---
-        HttpSession session = req.getSession(false); // false = don’t create new session
-        if (session == null || session.getAttribute("emp_no") == null) {
-            resp.setStatus(HttpServletResponse.SC_UNAUTHORIZED); // 401
-            resp.getWriter().write(toJson("error", "Please login first"));
+        // --- 1. API Key check ---
+        String apiKey = req.getHeader("X-API-KEY");
+        if (apiKey == null || !apiKey.equals(API_KEY)) {
+            resp.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+            resp.getWriter().write(toJson("error", "Invalid API key"));
             return;
         }
 
-        // Get logged-in employee ID from session
-        String empNo = session.getAttribute("emp_no").toString();
+        // --- 2. Parse JSON body ---
+        ObjectMapper mapper = new ObjectMapper();
+        Map<String, String> payload;
+        try {
+            payload = mapper.readValue(req.getReader(), Map.class);
+        } catch (Exception e) {
+            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            resp.getWriter().write(toJson("error", "Invalid JSON format"));
+            return;
+        }
 
-        // --- 2. Read request parameters from form ---
-        String oldPassword = req.getParameter("oldPassword");
-        String newPassword = req.getParameter("newPassword");
-        String confirmPassword = req.getParameter("confirmPassword");
+        String empNo = payload.get("emp_no");
+        String oldPassword = payload.get("oldPassword");
+        String newPassword = payload.get("newPassword");
+        String confirmPassword = payload.get("confirmPassword");
 
-        // Validate parameters
+        // --- 3. If emp_no is not in JSON, get from session ---
+        if (empNo == null || empNo.isEmpty()) {
+            HttpSession session = req.getSession(false);
+            if (session == null || session.getAttribute("emp_no") == null) {
+                resp.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                resp.getWriter().write(toJson("error", "Please login first"));
+                return;
+            }
+            empNo = session.getAttribute("emp_no").toString();
+        }
+
+        // --- 4. Validate parameters ---
         if (oldPassword == null || newPassword == null || confirmPassword == null) {
-            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST); // 400
+            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             resp.getWriter().write(toJson("error", "Missing parameters"));
             return;
         }
 
-        // New password and confirmation must match
         if (!newPassword.equals(confirmPassword)) {
             resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             resp.getWriter().write(toJson("error", "Passwords do not match"));
             return;
         }
 
-        // --- 3. SQL queries ---
-        String sqlCheck = "SELECT password FROM login WHERE id=?"; // to validate old password
-        String sqlUpdate = "UPDATE login SET password=? WHERE id=?"; // to update new password
+        // --- 5. SQL: Check old password and update ---
+        String sqlCheck = "SELECT password FROM login WHERE id=?";
+        String sqlUpdate = "UPDATE login SET password=? WHERE id=?";
 
-        try (
-                Connection con = DBConfig.getConnection();              // get DB connection
-                PreparedStatement psCheck = con.prepareStatement(sqlCheck);
-                PreparedStatement psUpdate = con.prepareStatement(sqlUpdate)
-        ) {
-            // --- 4. Check if old password matches DB ---
+        try (Connection con = DBConfig.getConnection();
+             PreparedStatement psCheck = con.prepareStatement(sqlCheck);
+             PreparedStatement psUpdate = con.prepareStatement(sqlUpdate)) {
+
             psCheck.setString(1, empNo);
             try (ResultSet rs = psCheck.executeQuery()) {
                 if (rs.next() && rs.getString("password").equals(oldPassword)) {
-                    // Old password matched → Update new password
+                    // Old password correct → update
                     psUpdate.setString(1, newPassword);
                     psUpdate.setString(2, empNo);
 
                     int rows = psUpdate.executeUpdate();
                     if (rows > 0) {
-                        // Success
-                        resp.setStatus(HttpServletResponse.SC_OK); // 200
+                        resp.setStatus(HttpServletResponse.SC_OK);
                         resp.getWriter().write(toJson("success", "Password updated successfully"));
                     } else {
-                        // Update failed for some reason
-                        resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR); // 500
+                        resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
                         resp.getWriter().write(toJson("error", "Failed to update password"));
                     }
                 } else {
-                    // Old password incorrect
                     resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
                     resp.getWriter().write(toJson("error", "Old password incorrect"));
                 }
             }
         } catch (Exception e) {
-            // --- 5. Handle DB/Server errors ---
             e.printStackTrace();
             resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
             resp.getWriter().write(toJson("error", "Server error"));
